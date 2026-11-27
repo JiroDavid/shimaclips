@@ -67,8 +67,9 @@ describe("AskChat", () => {
     backend();
     render(<AskChat />);
     expect(screen.getByText("What clips are you after?")).toBeTruthy();
-    const chips = screen.getAllByRole("button").filter((b) => /^(Top|How many)/.test(b.textContent ?? ""));
-    expect(chips.length).toBe(4);
+    expect(screen.getByText("Why not start with one of these?")).toBeTruthy();
+    const chips = screen.getAllByRole("button").filter((b) => b.closest(".marquee"));
+    expect(chips.length).toBe(12);
     expect(chips.some((c) => /jasontheween/i.test(c.textContent ?? ""))).toBe(false);
   });
 

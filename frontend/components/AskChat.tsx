@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import ClipCard from "@/components/ClipCard";
 import ClipPreview, { PreviewContext } from "@/components/ClipPreview";
 import DownloadPanel from "@/components/DownloadPanel";
+import ExampleReel from "@/components/ExampleReel";
 import Logo from "@/components/Logo";
 import Sidebar from "@/components/Sidebar";
 import TranscriptionProgress from "@/components/TranscriptionProgress";
@@ -26,7 +27,15 @@ const EXAMPLES = [
   "Top 10 clips from last month for arky",
   "How many clips did shroud get in 2025?",
   "Top 5 clips of each month of 2025 for stableronaldo",
+  "Average views on yugi's clips this year",
+  "Who is stableronaldo?",
+  "What are 7TV emotes?",
   "Top 5 clips this month for marlon",
+  "Newest clips from ludwig",
+  "Clips of arky cooking",
+  "How old is ludwig?",
+  "Most viewed marlon clips of all time",
+  "How do I become a Twitch affiliate?",
 ];
 
 const LABEL = "text-xs uppercase tracking-[0.2em] text-zinc-500";
@@ -358,17 +367,7 @@ export default function AskChat() {
         <p className="text-lg text-zinc-400">Ask about any Twitch streamer and their clips.</p>
       </div>
       {form}
-      <div className="flex flex-wrap justify-center gap-2">
-        {EXAMPLES.map((ex) => (
-          <button
-            key={ex}
-            onClick={() => void send(ex)}
-            className="rounded-full border border-zinc-800 px-4 py-2 text-sm text-zinc-300 hover:border-zinc-600 hover:bg-zinc-900"
-          >
-            {ex}
-          </button>
-        ))}
-      </div>
+      <ExampleReel examples={EXAMPLES} onPick={(q) => void send(q)} />
     </main>
   ) : (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-8">
