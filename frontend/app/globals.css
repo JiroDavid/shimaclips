@@ -33,20 +33,14 @@ body {
 }
 
 .marquee-track {
-  animation: marquee 45s linear infinite;
+  animation: marquee 60s linear infinite reverse;
 }
 
 .marquee-reverse {
-  animation-direction: reverse;
+  animation-duration: 75s;
 }
 
 .marquee:hover .marquee-track,
 .marquee:focus-within .marquee-track {
   animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .marquee-track { animation: none; }
-  .marquee-dup { display: none; }
-  .marquee { overflow-x: auto; }
 }
