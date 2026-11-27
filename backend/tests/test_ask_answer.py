@@ -367,3 +367,13 @@ def test_a_database_that_has_never_transcribed_anything_counts_zero_instead_of_c
     conn = sqlite3.connect(tmp_path / "fresh.db")
     conn.execute("CREATE TABLE clips (id TEXT, broadcaster_id TEXT)")
     assert answer._transcribed(conn, "1") == 0
+
+
+def test_answer_prompt_covers_every_clip_and_flags_title_only_matches():
+    assert "every clip" in answer.ANSWER_SYSTEM
+    ctx = answer._context([
+        {"created_at": "2026-07-19T00:00:00Z", "title": "Ludwig explains it", "transcript": "", "title_only": True},
+        {"created_at": "2026-07-20T00:00:00Z", "title": "Other", "transcript": "we talked", "title_only": False},
+    ])
+    assert "[1]" in ctx and "no transcript, matched on title only" in ctx
+    assert "[2]" in ctx and "Transcript: we talked" in ctx

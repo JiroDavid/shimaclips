@@ -1,6 +1,6 @@
 import sqlite3
 
-from ask.keyword import fuse, keyword_search, match_query, rebuild, unseen_words
+from ask.keyword import add_missing, fuse, keyword_search, match_query, rebuild, unseen_words
 from ask.retrieve import Hit
 
 
@@ -62,3 +62,22 @@ def test_search_and_vocabulary_are_scoped_to_one_streamer():
     assert [h.clip_id for h in keyword_search(c, "poker", k=5, broadcaster_id="b2")] == ["z"]
     assert unseen_words(c, "poker night", "b1") == ["poker", "night"]
     assert unseen_words(c, "poker night", "b2") == []
+
+
+def test_clips_without_transcripts_are_searchable_by_title():
+    c = make()
+    c.execute("INSERT INTO clips (id, title) VALUES ('d', 'Streamer University recap')")
+    rebuild(c)
+    assert [h.clip_id for h in keyword_search(c, "university", k=5)] == ["d"]
+    assert unseen_words(c, "streamer university") == []
+
+
+def test_add_missing_indexes_new_clips_and_fills_in_new_transcripts():
+    c = make()
+    c.execute("INSERT INTO clips (id, title) VALUES ('d', 'Streamer University recap')")
+    add_missing(c)
+    assert [h.clip_id for h in keyword_search(c, "university", k=5)] == ["d"]
+    c.execute("INSERT INTO transcripts VALUES ('d', 'we played poker after class')")
+    add_missing(c)
+    assert [h.clip_id for h in keyword_search(c, "poker", k=5)] == ["d"]
+    assert c.execute("SELECT COUNT(*) FROM clip_fts WHERE clip_id = 'd'").fetchone()[0] == 1

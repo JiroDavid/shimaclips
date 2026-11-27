@@ -30,9 +30,11 @@ WEB_DOWN = (
 
 ANSWER_SYSTEM = (
     "You answer a question about a Twitch streamer using ONLY the numbered clips given. "
-    "Cite clips as [1], [2]. Each clip has a clip date, which is when it was clipped and may differ "
-    "from when the stream happened. If the clips do not answer the question, say so plainly. "
-    "Do not invent details. Keep it under 80 words. Do not claim anything about people beyond what the clips say."
+    "Cite clips as [1], [2]. Mention every clip that is relevant to the question, not only the best one. "
+    "Each clip has a clip date, which is when it was clipped and may differ "
+    "from when the stream happened. Some clips have no transcript and matched on their title only: "
+    "for those, describe only what the title says. If the clips do not answer the question, say so plainly. "
+    "Do not invent details. Keep it under 120 words. Do not claim anything about people beyond what the clips say."
 )
 
 NO_USAGE = {"prompt_tokens": 0, "output_tokens": 0}
@@ -43,11 +45,16 @@ def _add(total: dict, extra: dict) -> None:
         total[k] += extra.get(k, 0)
 
 
-def _generate(question: str, results: list[dict]) -> tuple[str, dict]:
-    context = "\n".join(
-        f"[{i}] clip date {r['created_at'][:10]}, title: {r['title']}. Transcript: {r['transcript']}"
+def _context(results: list[dict]) -> str:
+    return "\n".join(
+        f"[{i}] clip date {r['created_at'][:10]}, title: {r['title']}. "
+        + ("(no transcript, matched on title only)" if r.get("title_only") else f"Transcript: {r['transcript']}")
         for i, r in enumerate(results, 1)
     )
+
+
+def _generate(question: str, results: list[dict]) -> tuple[str, dict]:
+    context = _context(results)
     resp = httpx.post(
         f"{OLLAMA}/api/chat",
         json={

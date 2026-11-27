@@ -36,7 +36,9 @@ def search_clips(conn: sqlite3.Connection, login: str, query: str, limit: int = 
         if row is None:
             continue
         d = dict(row)
-        d["transcript"] = (d.pop("text") or "")[:300]
+        text = d.pop("text") or ""
+        d["transcript"] = text[:300]
+        d["title_only"] = not text
         d["score"] = round(cosine.get(h.clip_id, 0.0), 3)
         results.append(d)
         if len(results) == limit:

@@ -12,13 +12,16 @@ _STOP = {
 }
 
 
+_ALL_CLIPS = (
+    "INSERT INTO clip_fts (clip_id, title, text) "
+    "SELECT k.id, k.title, COALESCE(t.text, '') FROM clips k LEFT JOIN transcripts t ON t.clip_id = k.id"
+)
+
+
 def rebuild(conn: sqlite3.Connection) -> int:
     conn.execute(SCHEMA)
     conn.execute("DELETE FROM clip_fts")
-    conn.execute(
-        "INSERT INTO clip_fts (clip_id, title, text) "
-        "SELECT t.clip_id, k.title, t.text FROM transcripts t JOIN clips k ON k.id = t.clip_id"
-    )
+    conn.execute(_ALL_CLIPS)
     conn.commit()
     return conn.execute("SELECT COUNT(*) FROM clip_fts").fetchone()[0]
 
@@ -31,10 +34,9 @@ def content_words(question: str) -> list[str]:
 def add_missing(conn: sqlite3.Connection) -> int:
     conn.execute(SCHEMA)
     conn.execute(
-        "INSERT INTO clip_fts (clip_id, title, text) "
-        "SELECT t.clip_id, k.title, t.text FROM transcripts t JOIN clips k ON k.id = t.clip_id "
-        "WHERE t.clip_id NOT IN (SELECT clip_id FROM clip_fts)"
+        "DELETE FROM clip_fts WHERE text = '' AND clip_id IN (SELECT clip_id FROM transcripts)"
     )
+    conn.execute(_ALL_CLIPS + " WHERE k.id NOT IN (SELECT clip_id FROM clip_fts)")
     conn.commit()
     return conn.execute("SELECT COUNT(*) FROM clip_fts").fetchone()[0]
 
