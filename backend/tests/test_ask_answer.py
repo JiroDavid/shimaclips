@@ -155,6 +155,21 @@ def test_monthly_tool_returns_months(monkeypatch, svc):
     assert r["months"] == months and "2026" in r["answer"] and "not fully loaded" in r["after"]
 
 
+@pytest.mark.parametrize("given,expected", [("this year", TODAY.year), ("last year", TODAY.year - 1), ("2025", 2025), ("in 2025", 2025)])
+def test_monthly_tool_accepts_year_phrases(monkeypatch, svc, given, expected):
+    patch_flow(monkeypatch, tool="top_clips_by_month", args={"streamer": "jay", "year": given})
+    seen = {}
+    monkeypatch.setattr(answer, "top_by_month", lambda svc_, s, year, *a: seen.setdefault("year", year) and [])
+    r = answer.ask(svc, "rewind", None, TODAY)
+    assert seen["year"] == expected and str(expected) in r["answer"]
+
+
+def test_unreadable_year_gets_a_clear_message(monkeypatch, svc):
+    patch_flow(monkeypatch, tool="top_clips_by_month", args={"streamer": "jay", "year": "someday"})
+    r = answer.ask(svc, "rewind", None, TODAY)
+    assert r["confident"] is False and "year" in r["answer"] and "int()" not in r["answer"]
+
+
 def test_future_year_rejected(monkeypatch, svc):
     patch_flow(monkeypatch, tool="top_clips_by_month", args={"streamer": "jay", "year": 2031})
     r = answer.ask(svc, "rewind", None, TODAY)

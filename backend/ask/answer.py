@@ -67,6 +67,21 @@ def _generate(question: str, results: list[dict]) -> tuple[str, dict]:
     return body["message"]["content"].strip(), usage
 
 
+def _year(value: object, today: date) -> int:
+    # the router model sometimes passes the user's words ("this year") instead of a number
+    if isinstance(value, int):
+        return value
+    text = str(value).strip().lower()
+    if text in ("", "this year", "current year"):
+        return today.year
+    if text in ("last year", "previous year"):
+        return today.year - 1
+    found = re.search(r"\b(20\d{2})\b", text)
+    if found:
+        return int(found.group(1))
+    raise ValueError(f"I couldn't tell which year you meant by '{value}'. Try a year like {today.year}")
+
+
 def _transcribed(conn, broadcaster_id: str) -> int:
     try:
         return conn.execute(
@@ -249,7 +264,7 @@ def _run_tool(svc: Services, conn, out: dict, usage: dict, question: str, tool: 
                     notes.append("This period isn't fully loaded yet, so there may be clips with more views than these.")
             out["after"] = " ".join(notes)
     elif tool == "top_clips_by_month":
-        year = int(args.get("year", today.year))
+        year = _year(args.get("year", today.year), today)
         if not 2007 <= year <= today.year:
             raise ValueError(f"year must be between 2007 and {today.year}")
         per_month = max(1, min(int(args.get("per_month", 10)), 20))
