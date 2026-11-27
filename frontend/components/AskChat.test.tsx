@@ -201,3 +201,28 @@ describe("AskChat", () => {
     expect(m.count("POST", /ask$/)).toBe(0);
   });
 });
+
+describe("topic search results", () => {
+  it("shows 5 clips at a time with a button for more", async () => {
+    const many = Array.from({ length: 12 }, (_, i) => clip(`s${i}`, 100 - i));
+    backend([], () => result({ tool: "search_clips", sources: many, answer: "Found some.", after: undefined }));
+    render(<AskChat />);
+    await ask("clips about university");
+    expect(await screen.findByText("Clip s4")).toBeTruthy();
+    expect(screen.queryByText("Clip s5")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Show 5 more clips/ }));
+    expect(screen.getByText("Clip s9")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /Show 2 more clips/ }));
+    expect(screen.getByText("Clip s11")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /more clips/ })).toBeNull();
+  });
+
+  it("shows every clip at once for ranked lists", async () => {
+    const many = Array.from({ length: 10 }, (_, i) => clip(`t${i}`, 100 - i));
+    backend([], () => result({ tool: "top_clips", sources: many }));
+    render(<AskChat />);
+    await ask("top 10 clips");
+    expect(await screen.findByText("Clip t9")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /more clips/ })).toBeNull();
+  });
+});

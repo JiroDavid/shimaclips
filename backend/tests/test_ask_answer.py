@@ -377,3 +377,15 @@ def test_answer_prompt_covers_every_clip_and_flags_title_only_matches():
     ])
     assert "[1]" in ctx and "no transcript, matched on title only" in ctx
     assert "[2]" in ctx and "Transcript: we talked" in ctx
+
+
+def test_search_returns_extra_clips_but_answers_from_the_top_five(monkeypatch, svc):
+    patch_flow(monkeypatch, tool="search_clips", args={"streamer": "jay", "query": "university"})
+    monkeypatch.setattr(answer, "_transcribed", lambda *a: 5)
+    results = [{"id": f"c{i}", "title": "t", "url": "u", "view_count": 1, "created_at": f"2026-02-{i + 1:02d}T00:00:00Z", "transcript": "x"} for i in range(12)]
+    asked = {}
+    monkeypatch.setattr(answer, "search_clips", lambda conn, *a, **k: asked.update(k) or {"results": results, "confident": True, "unseen_words": []})
+    monkeypatch.setattr(answer, "_generate", lambda q, rs: asked.setdefault("written_from", len(rs)) and ("ok [1].", USAGE))
+    r = answer.ask(svc, "university", None, TODAY)
+    assert asked["limit"] == answer.SEARCH_LIMIT and asked["written_from"] == 5
+    assert len(r["sources"]) == 12 and "2026-02-05" in r["after"] and "2026-02-12" not in r["after"]

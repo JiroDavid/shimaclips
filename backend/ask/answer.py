@@ -38,6 +38,8 @@ ANSWER_SYSTEM = (
 )
 
 NO_USAGE = {"prompt_tokens": 0, "output_tokens": 0}
+SEARCH_LIMIT = 20
+ANSWER_FROM = 5
 
 
 def _add(total: dict, extra: dict) -> None:
@@ -302,7 +304,7 @@ def _run_tool(svc: Services, conn, out: dict, usage: dict, question: str, tool: 
         if status is not None and status["state"] in ACTIVE:
             out["transcription"] = status
             out["note"] = "Still transcribing this streamer's clips, so this only covers the clips done so far."
-        r = search_clips(conn, streamer.login, args["query"])
+        r = search_clips(conn, streamer.login, args["query"], limit=SEARCH_LIMIT)
         out["sources"] = r["results"]
         out["confident"] = r["confident"]
         if not r["results"]:
@@ -315,9 +317,10 @@ def _run_tool(svc: Services, conn, out: dict, usage: dict, question: str, tool: 
                 "Only top clips from 2026 are transcribed."
             )
         else:
-            text, u = _generate(question, r["results"])
+            top = r["results"][:ANSWER_FROM]
+            text, u = _generate(question, top)
             _add(usage, u)
-            days = sorted(x["created_at"][:10] for x in r["results"])
+            days = sorted(x["created_at"][:10] for x in top)
             span = days[0] if days[0] == days[-1] else f"{days[0]} and {days[-1]}"
             out["answer"] = text
             out["after"] = (

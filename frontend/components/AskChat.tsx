@@ -38,7 +38,9 @@ const EXAMPLES = [
   "How do I become a Twitch affiliate?",
 ];
 
-const LABEL = "text-xs uppercase tracking-[0.2em] text-zinc-500";
+const SEARCH_STEP = 5;
+
+const LABEL ="text-xs uppercase tracking-[0.2em] text-zinc-500";
 const FIELD = "border border-zinc-700 bg-zinc-900 outline-none focus:border-zinc-400";
 const INK_BUTTON = "bg-zinc-100 text-zinc-900 hover:bg-white disabled:opacity-40";
 
@@ -60,12 +62,24 @@ function monthLabel(key: string): string {
 
 type Picker = { selection: Selection; onToggle: (clip: Clip) => void };
 
-function ClipGrid({ clips, picker }: { clips: Clip[]; picker: Picker }) {
+function ClipGrid({ clips, picker, step }: { clips: Clip[]; picker: Picker; step?: number }) {
+  const [shown, setShown] = useState(step ?? clips.length);
+  const next = Math.min(step ?? 0, clips.length - shown);
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {clips.map((c, i) => (
-        <ClipCard key={c.id} clip={c} rank={i + 1} checked={picker.selection.has(c.id)} onToggle={() => picker.onToggle(c)} />
-      ))}
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {clips.slice(0, shown).map((c, i) => (
+          <ClipCard key={c.id} clip={c} rank={i + 1} checked={picker.selection.has(c.id)} onToggle={() => picker.onToggle(c)} />
+        ))}
+      </div>
+      {next > 0 && (
+        <button
+          onClick={() => setShown(shown + next)}
+          className="rounded-full border border-zinc-700 px-5 py-2 text-sm text-zinc-300 hover:border-zinc-500 hover:bg-zinc-900"
+        >
+          Show {next} more {next === 1 ? "clip" : "clips"}
+        </button>
+      )}
     </div>
   );
 }
@@ -192,7 +206,9 @@ function Answer({
               </div>
             )}
             {r.months.length > 0 && <Months months={r.months} onDownload={onDownload} busy={downloading} picker={picker} />}
-            {r.sources.length > 0 && <ClipGrid clips={r.sources} picker={picker} />}
+            {r.sources.length > 0 && (
+              <ClipGrid clips={r.sources} picker={picker} step={r.tool === "search_clips" ? SEARCH_STEP : undefined} />
+            )}
             {r.after && <p className="text-base leading-relaxed text-zinc-300">{r.after}</p>}
             <p className="border-t border-zinc-800 pt-3 text-xs text-zinc-500">
               {r.web ? "web search" : (r.tool ?? "no tool")} - {r.seconds}s - {r.usage.prompt_tokens + r.usage.output_tokens} tokens (local model)
