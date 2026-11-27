@@ -22,25 +22,3 @@
 body {
   font-family: Arial, Helvetica, sans-serif;
 }
-
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-.marquee {
-  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
-}
-
-.marquee-track {
-  animation: marquee 60s linear infinite reverse;
-}
-
-.marquee-reverse {
-  animation-duration: 75s;
-}
-
-.marquee:hover .marquee-track,
-.marquee:focus-within .marquee-track {
-  animation-play-state: paused;
-}
